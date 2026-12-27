@@ -17,6 +17,7 @@ export async function ensureCommunitySchema() {
       appeal_text VARCHAR(1000),
       appealed_at TIMESTAMPTZ
     )`;
+    await sql`ALTER TABLE community_reports ADD COLUMN IF NOT EXISTS business_name VARCHAR(160)`;
     await sql`CREATE INDEX IF NOT EXISTS community_reports_public_idx ON community_reports(normalized_number,status,created_at DESC)`;
     await sql`CREATE INDEX IF NOT EXISTS community_reports_queue_idx ON community_reports(status,created_at ASC)`;
     await sql`CREATE TABLE IF NOT EXISTS community_report_limits (
