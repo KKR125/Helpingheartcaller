@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import parsePhoneNumberFromString, { getCountries, getCountryCallingCode } from "libphonenumber-js/max";
+import parsePhoneNumberFromString, { AsYouType, validatePhoneNumberLength } from "libphonenumber-js/max";
 import ct from "countries-and-timezones";
 
 const TYPE_LABELS = {
@@ -18,9 +18,6 @@ const TYPE_LABELS = {
   VOICEMAIL: "Voicemail"
 };
 
-const countryOptions = getCountries()
-  .map((code) => ({ code, name: ct.getCountry(code)?.name || code }))
-  .sort((a, b) => a.name.localeCompare(b.name));
 
 function ResultRow({ label, value }) {
   return (
@@ -33,13 +30,13 @@ function ResultRow({ label, value }) {
 
 export default function IntelligenceClient() {
   const [number, setNumber] = useState("");
-  const [region, setRegion] = useState("IN");
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
 
-  const selectedCallingCode = useMemo(() => {
-    try { return getCountryCallingCode(region); } catch { return ""; }
-  }, [region]);
+  const liveFormat = useMemo(() => {
+    if (!number.trim()) return "";
+    try { return new AsYouType("IN").input(number); } catch { return ""; }
+  }, [number]);
 
   function analyze(event) {
     event.preventDefault();
@@ -53,14 +50,21 @@ export default function IntelligenceClient() {
     }
 
     try {
-      const parsed = parsePhoneNumberFromString(input, region);
+      const parsed = parsePhoneNumberFromString(input, "IN");
       if (!parsed) {
         setError("We couldn't parse this number. Try including its country calling code, such as +91.");
         return;
       }
 
+      if (parsed.country !== "IN") {
+        setError("This version is focused on Indian (+91) numbers. Please enter an Indian number.");
+        return;
+      }
+
       const possible = parsed.isPossible();
       const valid = parsed.isValid();
+      const lengthReason = validatePhoneNumberLength(input, "IN");
+      const nationalNumber = String(parsed.nationalNumber || "");
       const countryCode = parsed.country || null;
       const country = countryCode ? ct.getCountry(countryCode) : null;
       const timezones = countryCode ? (ct.getTimezonesForCountry(countryCode) || []) : [];
@@ -78,7 +82,12 @@ export default function IntelligenceClient() {
         national: parsed.formatNational(),
         type: TYPE_LABELS[type] || (type ? type.replaceAll("_", " ").toLowerCase() : null),
         timezones: timezones.map((zone) => zone.name),
-        nonGeographic: parsed.isNonGeographic()
+        nonGeographic: parsed.isNonGeographic(),
+        nationalNumber,
+        nationalNumberLength: nationalNumber.length,
+        extension: parsed.ext || null,
+        rfc3966: parsed.getURI(),
+        lengthReason: lengthReason || (possible ? "IS_POSSIBLE" : "UNKNOWN")
       });
     } catch {
       setError("The number could not be analysed. Check the format and try again.");
@@ -137,14 +146,13 @@ export default function IntelligenceClient() {
           <form onSubmit={analyze}>
             <div className="form-grid">
               <div>
-                <label htmlFor="phone-number">Phone number</label>
-                <input id="phone-number" value={number} onChange={(e) => setNumber(e.target.value)} placeholder="e.g. 9876543210 or +919876543210" autoComplete="off" inputMode="tel" />
+                <label htmlFor="phone-number">Indian phone number</label>
+                <input id="phone-number" value={number} onChange={(e) => setNumber(e.target.value)} placeholder="e.g. 9876543210 or +91 98765 43210" autoComplete="off" inputMode="tel" />
+                {liveFormat && <p className="notice">Live formatting: {liveFormat}</p>}
               </div>
               <div>
-                <label htmlFor="default-region">Default country for local numbers</label>
-                <select id="default-region" value={region} onChange={(e) => setRegion(e.target.value)}>
-                  {countryOptions.map((item) => <option key={item.code} value={item.code}>{item.name} (+{getCountryCallingCode(item.code)})</option>)}
-                </select>
+                <label>Numbering region</label>
+                <div className="result-row"><strong>🇮🇳 India (+91)</strong><span>India-only analysis</span></div>
               </div>
             </div>
             <button type="submit">Analyse number</button>
@@ -165,6 +173,11 @@ export default function IntelligenceClient() {
               <ResultRow label="National format" value={result.national} />
               <ResultRow label="E.164 format" value={result.e164} />
               <ResultRow label="Number type hint" value={result.type} />
+              <ResultRow label="National number length" value={result.nationalNumberLength ? result.nationalNumberLength + " digits" : null} />
+              <ResultRow label="National significant number" value={result.nationalNumber} />
+              <ResultRow label="Extension" value={result.extension} />
+              <ResultRow label="RFC 3966 telephone URI" value={result.rfc3966} />
+              <ResultRow label="Length validation detail" value={result.lengthReason} />
             </div>
 
             <h3 className="subhead">Carrier intelligence — Phase B</h3>
