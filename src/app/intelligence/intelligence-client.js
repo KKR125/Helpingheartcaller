@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import parsePhoneNumberFromString, { AsYouType, validatePhoneNumberLength } from "libphonenumber-js/max";
 import ct from "countries-and-timezones";
 import CommunityIntelligence from "./community-intelligence";
@@ -53,6 +53,11 @@ export default function IntelligenceClient() {
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    const initial = new URLSearchParams(window.location.search).get("number");
+    if (initial) setNumber(initial);
+  }, []);
 
   const liveFormat = useMemo(() => {
     if (!number.trim()) return "";
