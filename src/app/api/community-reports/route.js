@@ -6,7 +6,7 @@ const categories = new Set(["spam","suspected_fraud","telemarketing","unwanted_c
 function cleanNumber(value) {
   const raw = String(value || "").trim();
   const plus = raw.startsWith("+") ? "+" : "";
-  const digits = raw.replace(/\\D/g, "");
+  const digits = raw.replace(/\D/g, "");
   if (digits.length < 8 || digits.length > 15) return null;
   return plus + digits;
 }
