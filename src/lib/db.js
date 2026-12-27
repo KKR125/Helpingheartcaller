@@ -35,3 +35,22 @@ export async function ensureCommunitySchema() {
   })();
   return schemaReady;
 }
+
+
+export async function ensureAdminSchema() {
+  await sql`CREATE TABLE IF NOT EXISTS hhcaller_admin_users (
+    id BIGSERIAL PRIMARY KEY,
+    email VARCHAR(320) NOT NULL UNIQUE,
+    password_hash VARCHAR(256) NOT NULL,
+    is_primary BOOLEAN NOT NULL DEFAULT TRUE UNIQUE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`;
+  await sql`CREATE TABLE IF NOT EXISTS hhcaller_admin_sessions (
+    id BIGSERIAL PRIMARY KEY,
+    admin_id BIGINT NOT NULL REFERENCES hhcaller_admin_users(id) ON DELETE CASCADE,
+    token_hash VARCHAR(64) NOT NULL UNIQUE,
+    expires_at TIMESTAMPTZ NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`;
+  await sql`CREATE INDEX IF NOT EXISTS hhcaller_admin_sessions_token_idx ON hhcaller_admin_sessions(token_hash,expires_at)`;
+}
