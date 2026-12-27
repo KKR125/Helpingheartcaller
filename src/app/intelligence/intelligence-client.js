@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import parsePhoneNumberFromString, { AsYouType, validatePhoneNumberLength } from "libphonenumber-js/max";
 import ct from "countries-and-timezones";
+import CommunityIntelligence from "./community-intelligence";
 
 const TYPE_LABELS = {
   MOBILE: "Mobile",
@@ -300,6 +301,7 @@ export default function IntelligenceClient() {
               <div className="actions"><button className="action" type="button" onClick={copyReport}>{copied ? "Report copied" : "Copy complete report"}</button><button className="action" type="button" onClick={() => window.print()}>Print / Save as PDF</button></div>
               <p className="source-note">Technical engine: libphonenumber-js · max metadata. Country context: countries-and-timezones. No paid service, external phone lookup or subscriber database is queried.</p>
             </div>
+            <CommunityIntelligence number={result.e164} />
           </section>
         </>}
 
